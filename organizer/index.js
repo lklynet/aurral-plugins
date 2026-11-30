@@ -33,7 +33,10 @@ async function insideResolved(root, target) {
   }
 }
 
+// A link would compare a file with itself, so both have to be real files.
 async function sameBytes(first, second) {
+  const [one, other] = await Promise.all([fileAt(first), fileAt(second)]);
+  if (!one?.isFile() || !other?.isFile()) return false;
   const a = await fs.open(first);
   const b = await fs.open(second).catch(async (error) => {
     await a.close();
