@@ -55,12 +55,13 @@ Some layouts:
 Download as usual. Every 15 minutes the plugin looks at the albums whose downloads have settled, and moves them in two steps:
 
 1. It copies each track into your folder under its new name, with the album's cover.
-2. On its next run, it deletes the original from the Library folder, moves the track's `.lrc` lyrics file over, and removes the album and artist folders it emptied.
+2. On its next run, it checks the copy against the original byte for byte, then deletes the original from the Library folder, moves the track's `.lrc` lyrics file over, and removes the album and artist folders it emptied.
 
 So a track reaches your folder about 15 minutes after the wait ends, and leaves the Library folder about 15 minutes after that. Playlists and requests follow the file. For those minutes the track takes its space twice.
 
 - It moves only what Aurral downloads while the plugin is on. Music already in the Library folder stays there. Flow tracks stay too, since flows rotate.
 - When your folder already has a different file with that name, the download stays in the Library folder and the log says so.
+- It never replaces or deletes a file it didn't put in your folder. If you change a copy between the two steps, both files stay.
 - When a file changes between the two steps, for example because the Metadata plugin tagged it, the plugin copies it again and waits one more run.
 - Once music is in your folder it is yours. Aurral no longer renames, retags, upgrades, or deletes it, and **Delete track file** isn't offered for it.
 - It reads the names from each file's tags. For a file whose tags it can't read, it uses the names Aurral gave the file and folder.
