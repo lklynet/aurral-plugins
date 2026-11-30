@@ -8,6 +8,7 @@ Official plugins for [Aurral](https://github.com/lklynet/aurral).
 | [Metadata](metadata) | Embeds covers, saves lyrics, adds release details, cleans junk tags, and adds ReplayGain. |
 | [Road Trip](road-trip) | Turns Google Maps directions into a playlist as long as the drive. |
 | [Setlists](setlists) | Imports setlist.fm links as playlists: one show, or an artist's current tour. |
+| [Lyrics Fetcher](lyrics-fetcher) | Fetches synced and plain lyrics from six sources and writes them beside your tracks. |
 
 ## Install
 

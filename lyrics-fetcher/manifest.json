@@ -1,0 +1,119 @@
+{
+  "id": "lyrics-fetcher",
+  "name": "Lyrics Fetcher",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "Fetches synced .lrc and plain .txt lyrics from six public sources and writes them beside your audio files. Never edits audio.",
+  "repository": "https://github.com/lklynet/aurral-plugins",
+  "uses": [
+    "Your Library folder (writes .lrc and .txt sidecars)",
+    "lrclib.net",
+    "lrcmux.dev",
+    "music.163.com",
+    "c.y.qq.com",
+    "genius.com",
+    "api.lyrics.ovh"
+  ],
+  "settings": [
+    {
+      "key": "sourceOrder",
+      "label": "Source order",
+      "type": "text",
+      "help": "Comma separated. lrclib, lrcmux, netease and qq can return synced lyrics; genius and lyricsovh are plain only."
+    },
+    {
+      "key": "lyricsFormat",
+      "label": "Output format",
+      "type": "text",
+      "help": "synced-only | prefer-synced | both | plain-only. Default prefer-synced."
+    },
+    {
+      "key": "writePlainCopy",
+      "label": "Also write .txt next to a synced .lrc",
+      "type": "boolean"
+    },
+    {
+      "key": "overwriteExisting",
+      "label": "Overwrite existing sidecar files",
+      "type": "boolean",
+      "help": "Off keeps an existing .lrc or .txt. A manual Fetch lyrics always refetches."
+    },
+    {
+      "key": "durationToleranceSec",
+      "label": "Duration tolerance (seconds)",
+      "type": "number",
+      "help": "A candidate further away may still supply plain text, never timings. Default 3."
+    },
+    {
+      "key": "minScore",
+      "label": "Minimum match score (0.4-0.95)",
+      "type": "number",
+      "help": "Higher is stricter. Default 0.62."
+    },
+    {
+      "key": "lrclibAppId",
+      "label": "LRCLIB application ID (optional)",
+      "type": "text",
+      "help": "Free registration at lrclib.net raises the rate limit."
+    },
+    {
+      "key": "lrcmuxSources",
+      "label": "lrcmux sources (optional)",
+      "type": "text",
+      "help": "Comma separated, e.g. deezer,kugou. Empty uses all."
+    },
+    {
+      "key": "ffprobePath",
+      "label": "ffprobe path",
+      "type": "text",
+      "help": "Reads tags and duration. Default /usr/local/bin/ffprobe."
+    },
+    { "key": "disableOnDownload", "label": "Do not run on download.finished", "type": "boolean" },
+    { "key": "disableSweep", "label": "Do not run the nightly sweep", "type": "boolean" },
+    {
+      "key": "sweepHour",
+      "label": "Hour the sweep starts (0-23)",
+      "type": "number",
+      "help": "Server time zone. Default 3; the window lasts 6 hours."
+    },
+    {
+      "key": "dryRun",
+      "label": "Dry run: log what would be written",
+      "type": "boolean",
+      "help": "Under plugin:lyrics-fetcher in Aurral's log. Changes nothing."
+    },
+    {
+      "key": "userAgent",
+      "label": "User-Agent sent to lyric services",
+      "type": "text",
+      "help": "LRCLIB and lrcmux ask for an identifying agent."
+    }
+  ],
+  "test": true,
+  "actions": [
+    {
+      "id": "fetch-track",
+      "label": "Fetch lyrics",
+      "target": "track",
+      "admin": true,
+      "background": true
+    },
+    {
+      "id": "fetch-album",
+      "label": "Fetch lyrics for album",
+      "target": "album",
+      "admin": true,
+      "background": true
+    },
+    {
+      "id": "fetch-playlist",
+      "label": "Fetch lyrics for playlist",
+      "target": "playlist",
+      "admin": true,
+      "background": true
+    }
+  ],
+  "events": ["download.finished"],
+  "schedule": "15m",
+  "apiAccess": false
+}
