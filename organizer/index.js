@@ -23,13 +23,22 @@ const inside = (folder, target) => {
 };
 const signature = (stat) => `${stat.size}:${Math.trunc(stat.mtimeMs)}`;
 const withoutExtension = (file) => file.slice(0, -path.extname(file).length);
-const insideResolved = async (root, target) => {
-  const folder = await fs.realpath(path.dirname(target)).catch(() => null);
-  return folder !== null && (folder === root || inside(root, folder));
-};
+const fileAt = (target) => fs.lstat(target).catch(() => null);
+// Follows links in the folders that exist so far, so a link can't lead a move outside the root.
+async function insideResolved(root, target) {
+  for (let folder = path.dirname(target); ; folder = path.dirname(folder)) {
+    const real = await fs.realpath(folder).catch(() => null);
+    if (real) return real === root || inside(root, real);
+    if (folder === path.dirname(folder)) return false;
+  }
+}
 
 async function sameBytes(first, second) {
-  const [a, b] = await Promise.all([fs.open(first), fs.open(second)]);
+  const a = await fs.open(first);
+  const b = await fs.open(second).catch(async (error) => {
+    await a.close();
+    throw error;
+  });
   try {
     if ((await a.stat()).size !== (await b.stat()).size) return false;
     const left = Buffer.alloc(1 << 20);
@@ -102,11 +111,13 @@ async function copyFile(from, to) {
 
 // Removes the folders the plugin emptied, up to the Library folder. A folder that still holds
 // anything but the cover the plugin copied stays.
-async function removeEmptied(folder, library, cover) {
+async function removeEmptied(folder, library, cover, coverCopy) {
   for (let current = folder; inside(library, current); current = path.dirname(current)) {
     const names = await fs.readdir(current).catch(() => null);
     if (!names) return;
     if (names.some((name) => name !== cover)) return;
+    if (names.length && !(await sameBytes(path.join(current, cover), coverCopy).catch(() => false)))
+      return;
     for (const name of names) await fs.rm(path.join(current, name));
     await fs.rmdir(current);
     cover = undefined;
@@ -133,8 +144,8 @@ async function removeOriginals(copied, options, started) {
       continue;
     }
     const stays = (reason) => console.log(`${entry.from} stays in the Library folder: ${reason}`);
-    const original = await exists(entry.from);
-    if (!original) continue;
+    const original = await fileAt(entry.from);
+    if (!original?.isFile()) continue;
     if (
       !(await insideResolved(options.library, entry.from)) ||
       !(await insideResolved(options.folder, entry.to))
@@ -142,12 +153,16 @@ async function removeOriginals(copied, options, started) {
       stays("the folders in the plugin's settings changed.");
       continue;
     }
-    const copy = await exists(entry.to);
-    if (!copy || signature(copy) !== entry.copySignature) {
+    const copy = await fileAt(entry.to);
+    if (!copy?.isFile() || signature(copy) !== entry.copySignature) {
       stays(`${entry.to} is gone or was changed.`);
       continue;
     }
     if (signature(original) !== entry.signature) {
+      if (!entry.created) {
+        stays(`it changed, and ${entry.to} was already in your folder.`);
+        continue;
+      }
       await fs.rm(entry.to);
       await copyFile(entry.from, entry.to);
       kept.push({
@@ -165,7 +180,12 @@ async function removeOriginals(copied, options, started) {
     const folder = path.dirname(entry.from);
     await moveLyrics(`${withoutExtension(entry.from)}.lrc`, `${withoutExtension(entry.to)}.lrc`);
     await fs.rm(entry.from);
-    await removeEmptied(folder, options.library, entry.cover);
+    await removeEmptied(
+      folder,
+      options.library,
+      entry.cover,
+      path.join(path.dirname(entry.to), entry.cover ?? ""),
+    );
     console.log(`Moved ${path.relative(options.library, entry.from)} to ${entry.to}`);
   }
   return kept;
@@ -216,23 +236,26 @@ async function copySettled(entries, copied, options, deadline) {
         left.push({ ...entry, shown: true });
         continue;
       }
-      await fs.mkdir(path.dirname(to), { recursive: true });
+      const original = await fileAt(entry.path);
       if (
+        !original?.isFile() ||
         !(await insideResolved(options.library, entry.path)) ||
         !(await insideResolved(options.folder, to))
       ) {
         console.log(`${entry.path} stays, because a link leads outside the two folders.`);
         continue;
       }
-      const original = await fs.stat(entry.path);
-      if (!(await exists(to))) await copyFile(entry.path, to);
-      else if (!(await sameBytes(entry.path, to))) {
+      await fs.mkdir(path.dirname(to), { recursive: true });
+      const taken = await fileAt(to);
+      if (!taken) await copyFile(entry.path, to);
+      else if (!taken.isFile() || !(await sameBytes(entry.path, to))) {
         console.log(`${to} already exists, so ${entry.path} stays in the Library folder.`);
         continue;
       }
       copied.push({
         from: entry.path,
         to,
+        created: !taken,
         at: Date.now(),
         signature: signature(original),
         copySignature: signature(await fs.stat(to)),
