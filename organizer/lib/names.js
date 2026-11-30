@@ -14,7 +14,9 @@ export function readTemplates(settings = {}) {
     const template = String(settings[key] ?? "").trim() || fallback;
     for (const [, field] of template.matchAll(TOKEN))
       if (!FIELDS.includes(field))
-        throw new Error(`{${field}} isn't a field. Use ${FIELDS.map((name) => `{${name}}`).join(", ")}.`);
+        throw new Error(
+          `{${field}} isn't a field. Use ${FIELDS.map((name) => `{${name}}`).join(", ")}.`,
+        );
     if (template.replace(TOKEN, "").match(/[{}]/))
       throw new Error(`"${template}" has a { or } that isn't part of a field.`);
     templates[key] = template;

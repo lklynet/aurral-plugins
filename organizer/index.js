@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { destination, readTemplates } from "./lib/names.js";
@@ -22,6 +23,29 @@ const inside = (folder, target) => {
 };
 const signature = (stat) => `${stat.size}:${Math.trunc(stat.mtimeMs)}`;
 const withoutExtension = (file) => file.slice(0, -path.extname(file).length);
+const insideResolved = async (root, target) => {
+  const folder = await fs.realpath(path.dirname(target)).catch(() => null);
+  return folder !== null && (folder === root || inside(root, folder));
+};
+
+async function sameBytes(first, second) {
+  const [a, b] = await Promise.all([fs.open(first), fs.open(second)]);
+  try {
+    if ((await a.stat()).size !== (await b.stat()).size) return false;
+    const left = Buffer.alloc(1 << 20);
+    const right = Buffer.alloc(1 << 20);
+    for (;;) {
+      const [{ bytesRead }, other] = await Promise.all([a.read(left), b.read(right)]);
+      if (bytesRead !== other.bytesRead) return false;
+      if (bytesRead === 0) return true;
+      if (!left.subarray(0, bytesRead).equals(right.subarray(0, bytesRead))) return false;
+    }
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+  }
+}
+
+const copyNew = (from, to) => fs.copyFile(from, to, fs.constants.COPYFILE_EXCL);
 
 async function readOptions({ settings = {}, libraryFolder }) {
   const folder = String(settings.folder ?? "").trim();
@@ -38,9 +62,10 @@ async function readOptions({ settings = {}, libraryFolder }) {
     folder: mine,
     library,
     templates: readTemplates(settings),
-    waitMs: (Number.isFinite(wait) && wait >= 0 && settings.wait !== "" && settings.wait != null
-      ? wait
-      : DEFAULT_WAIT_MINUTES) * 60_000,
+    waitMs:
+      (Number.isFinite(wait) && wait >= 0 && settings.wait !== "" && settings.wait != null
+        ? wait
+        : DEFAULT_WAIT_MINUTES) * 60_000,
     dryRun: settings.dryRun === true,
   };
 }
@@ -64,24 +89,37 @@ const saveCopied = (dataFolder, copied) =>
   fs.writeFile(path.join(dataFolder, COPIED), JSON.stringify(copied));
 
 async function copyFile(from, to) {
-  await fs.mkdir(path.dirname(to), { recursive: true });
-  const part = `${to}.part`;
-  await fs.copyFile(from, part);
-  const stat = await fs.stat(from);
-  await fs.utimes(part, stat.atime, stat.mtime);
-  await fs.rename(part, to);
+  const part = `${to}.${randomUUID()}.part`;
+  try {
+    await copyNew(from, part);
+    const stat = await fs.stat(from);
+    await fs.utimes(part, stat.atime, stat.mtime);
+    await fs.rename(part, to);
+  } finally {
+    await fs.rm(part, { force: true });
+  }
 }
 
 // Removes the folders the plugin emptied, up to the Library folder. A folder that still holds
-// anything but a cover the plugin copied stays.
-async function removeEmptied(folder, library, covered) {
+// anything but the cover the plugin copied stays.
+async function removeEmptied(folder, library, cover) {
   for (let current = folder; inside(library, current); current = path.dirname(current)) {
     const names = await fs.readdir(current).catch(() => null);
     if (!names) return;
-    if (names.some((name) => !(covered && COVERS.test(name)))) return;
+    if (names.some((name) => name !== cover)) return;
     for (const name of names) await fs.rm(path.join(current, name));
     await fs.rmdir(current);
-    covered = false;
+    cover = undefined;
+  }
+}
+
+async function moveLyrics(from, to) {
+  if (!(await exists(from))) return;
+  try {
+    await copyNew(from, to);
+    await fs.rm(from);
+  } catch {
+    console.log(`${from} stays, because ${to} couldn't be written.`);
   }
 }
 
@@ -94,35 +132,52 @@ async function removeOriginals(copied, options, started) {
       kept.push(entry);
       continue;
     }
-    const [original, copy] = await Promise.all([exists(entry.from), exists(entry.to)]);
+    const stays = (reason) => console.log(`${entry.from} stays in the Library folder: ${reason}`);
+    const original = await exists(entry.from);
     if (!original) continue;
-    if (!copy) {
-      console.log(`${entry.to} is gone, so ${entry.from} stays in the Library folder.`);
+    if (
+      !(await insideResolved(options.library, entry.from)) ||
+      !(await insideResolved(options.folder, entry.to))
+    ) {
+      stays("the folders in the plugin's settings changed.");
+      continue;
+    }
+    const copy = await exists(entry.to);
+    if (!copy || signature(copy) !== entry.copySignature) {
+      stays(`${entry.to} is gone or was changed.`);
       continue;
     }
     if (signature(original) !== entry.signature) {
+      await fs.rm(entry.to);
       await copyFile(entry.from, entry.to);
-      kept.push({ ...entry, at: Date.now(), signature: signature(original) });
+      kept.push({
+        ...entry,
+        at: Date.now(),
+        signature: signature(original),
+        copySignature: signature(await fs.stat(entry.to)),
+      });
+      continue;
+    }
+    if (!(await sameBytes(entry.from, entry.to))) {
+      stays(`${entry.to} doesn't match it.`);
       continue;
     }
     const folder = path.dirname(entry.from);
-    const lyrics = `${withoutExtension(entry.from)}.lrc`;
-    if (await exists(lyrics)) await fs.rename(lyrics, `${withoutExtension(entry.to)}.lrc`).catch(() => {});
+    await moveLyrics(`${withoutExtension(entry.from)}.lrc`, `${withoutExtension(entry.to)}.lrc`);
     await fs.rm(entry.from);
-    await removeEmptied(folder, options.library, entry.covered === true);
+    await removeEmptied(folder, options.library, entry.cover);
     console.log(`Moved ${path.relative(options.library, entry.from)} to ${entry.to}`);
   }
   return kept;
 }
 
+// Returns the cover's name once your folder holds the same picture, so cleanup can let it go.
 async function copyCover(fromFolder, toFolder) {
-  const names = await fs.readdir(fromFolder).catch(() => []);
-  const cover = names.find((name) => COVERS.test(name));
-  if (!cover) return false;
-  const existing = await fs.readdir(toFolder).catch(() => []);
-  if (!existing.some((name) => COVERS.test(name)))
-    await fs.copyFile(path.join(fromFolder, cover), path.join(toFolder, cover));
-  return true;
+  const cover = (await fs.readdir(fromFolder)).find((name) => COVERS.test(name));
+  if (!cover) return undefined;
+  const [from, to] = [path.join(fromFolder, cover), path.join(toFolder, cover)];
+  if (!(await fs.readdir(toFolder)).some((name) => COVERS.test(name))) await copyNew(from, to);
+  return (await exists(to)) && (await sameBytes(from, to)) ? cover : undefined;
 }
 
 // The first half of a move: copies each settled download into your folder under its new name.
@@ -161,15 +216,28 @@ async function copySettled(entries, copied, options, deadline) {
         left.push({ ...entry, shown: true });
         continue;
       }
+      await fs.mkdir(path.dirname(to), { recursive: true });
+      if (
+        !(await insideResolved(options.library, entry.path)) ||
+        !(await insideResolved(options.folder, to))
+      ) {
+        console.log(`${entry.path} stays, because a link leads outside the two folders.`);
+        continue;
+      }
       const original = await fs.stat(entry.path);
-      const taken = await exists(to);
-      if (taken && taken.size !== original.size) {
+      if (!(await exists(to))) await copyFile(entry.path, to);
+      else if (!(await sameBytes(entry.path, to))) {
         console.log(`${to} already exists, so ${entry.path} stays in the Library folder.`);
         continue;
       }
-      if (!taken) await copyFile(entry.path, to);
-      const covered = await copyCover(folder, path.dirname(to)).catch(() => false);
-      copied.push({ from: entry.path, to, at: Date.now(), signature: signature(original), covered });
+      copied.push({
+        from: entry.path,
+        to,
+        at: Date.now(),
+        signature: signature(original),
+        copySignature: signature(await fs.stat(to)),
+        cover: await copyCover(folder, path.dirname(to)).catch(() => undefined),
+      });
     }
   }
   return left;
@@ -184,7 +252,15 @@ export default {
     const example = destination(
       options.folder,
       options.templates,
-      { artist: "Radiohead", trackartist: "Radiohead", album: "OK Computer", year: 1997, disc: 1, track: 2, title: "Paranoid Android" },
+      {
+        artist: "Radiohead",
+        trackartist: "Radiohead",
+        album: "OK Computer",
+        year: 1997,
+        disc: 1,
+        track: 2,
+        title: "Paranoid Android",
+      },
       ".flac",
       false,
     );
@@ -203,7 +279,7 @@ export default {
     let copied = await loadCopied(dataFolder);
     let waiting = claim.entries;
     try {
-      copied = await removeOriginals(copied, options, started);
+      if (!options.dryRun) copied = await removeOriginals(copied, options, started);
       const newest = new Map();
       for (const entry of claim.entries) {
         const folder = path.dirname(entry.path);
