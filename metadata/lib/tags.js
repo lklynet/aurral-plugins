@@ -18,7 +18,7 @@ export const {
   StringType,
   TagTypes,
 } = taglib;
-const { MpegAudioFileSettings, SeekOrigin } = taglib;
+const { FlacBlock, FlacBlockType, MpegAudioFileSettings, SeekOrigin } = taglib;
 
 // The same setting Aurral writes genres with.
 Id3v2Settings.useNumericGenres = false;
@@ -381,6 +381,20 @@ class OverlayStream {
 // and removed in a second save, which fits, leaves its space as padding for later edits.
 const PADDING_BYTES = 64 * 1024;
 const FILLER = "AURRAL_PADDING";
+
+// taglib turns all the space a smaller FLAC tag frees into one padding block, and throws when that
+// passes the 16 MB a block can hold, as when a huge cover goes from a file with lots of padding.
+// Such a tag gets the usual padding instead, and the audio moves up.
+const MAX_FLAC_BLOCK_BYTES = 2 ** 24 - 1;
+const flacBlockFromData = FlacBlock.fromData;
+FlacBlock.fromData = (type, data) =>
+  flacBlockFromData.call(
+    FlacBlock,
+    type,
+    type === FlacBlockType.Padding && data.length > MAX_FLAC_BLOCK_BYTES
+      ? ByteVector.fromSize(PADDING_BYTES)
+      : data,
+  );
 
 function addFiller(file) {
   const extension = path.extname(file.name).toLowerCase();
