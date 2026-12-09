@@ -452,12 +452,10 @@ async function writeInPlace(filePath, runs, before) {
 
 // Edits a copy beside the file and moves it into place, so a crash never leaves half a file and
 // another link to the file keeps the file as it was. A FLAC or MP3 whose size changes gets padding.
+// The copy's name leaves out the file's own, which may be near the 255-byte limit on a name.
 async function writeCopy(filePath, edit, before, resized) {
   const extension = path.extname(filePath);
-  const working = path.join(
-    path.dirname(filePath),
-    `.${path.basename(filePath, extension)}.${randomUUID()}.tagging${extension}`,
-  );
+  const working = path.join(path.dirname(filePath), `.${randomUUID()}.tagging${extension}`);
   await fs.copyFile(filePath, working, fs.constants.COPYFILE_FICLONE);
   try {
     let padded = false;
