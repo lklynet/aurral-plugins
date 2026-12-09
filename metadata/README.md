@@ -48,6 +48,7 @@ Needs an Aurral with plugins, currently nightly.
 - Changing a setting that affects files, or updating the plugin, has the next sweep look at every file again.
 - A file that hasn't changed isn't looked up again, so lyrics or a cover that LRCLIB or the Cover Art Archive adds later reach it only when it changes, after a setting change, or with **Fix metadata**.
 - A track whose lookup failed, for example because LRCLIB was down, isn't recorded, so the next sweep tries it again.
+- A file the plugin can't read or save, like a damaged one, is recorded anyway, so the log names it once, and the sweep tries it again only once the file changes or the plugin is updated. A file that failed for a reason outside it, like a full disk, gets tried again the next night.
 - For files that did change, a sweep skips an album the Cover Art Archive had no cover for, or a track LRCLIB had no lyrics for, in the last two weeks. **Fix metadata** always asks again.
 - With ReplayGain on, the first sweep measures every track in the library, which takes a lot of CPU for a while. Later sweeps only measure new tracks.
 - An album folder too big to finish in one 10-minute run is skipped after three tries, with a line in the log. Run **Fix metadata** on it instead, which gets 30 minutes. The same goes for a download.

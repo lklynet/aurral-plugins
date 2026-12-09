@@ -427,8 +427,14 @@ function saveWith(filePath, edit) {
   }
 }
 
-const CHANGED_WHILE_WRITING =
-  "changed while the plugin was writing it, so the plugin left it alone";
+// Thrown when another app changes the file while the plugin writes it. The file stays as that app
+// left it, for the next run.
+export class FileChanged extends Error {
+  constructor() {
+    super("changed while the plugin was writing it, so the plugin left it alone");
+  }
+}
+
 const changedSince = (before, now) => now.mtimeMs !== before.mtimeMs || now.size !== before.size;
 
 // Writes the changed bytes into the file. Returns false when the plugin may replace the file but
@@ -442,7 +448,7 @@ async function writeInPlace(filePath, runs, before) {
     throw error;
   }
   try {
-    if (changedSince(before, await handle.stat())) throw new Error(CHANGED_WHILE_WRITING);
+    if (changedSince(before, await handle.stat())) throw new FileChanged();
     for (const { position, bytes } of runs) await handle.write(bytes, 0, bytes.length, position);
     return true;
   } finally {
@@ -465,7 +471,7 @@ async function writeCopy(filePath, edit, before, resized) {
       return changes;
     });
     if (padded) saveWith(working, removeFiller);
-    if (changedSince(before, await fs.stat(filePath))) throw new Error(CHANGED_WHILE_WRITING);
+    if (changedSince(before, await fs.stat(filePath))) throw new FileChanged();
     await fs.rename(working, filePath);
     return changes;
   } catch (error) {
