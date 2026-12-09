@@ -433,6 +433,13 @@ export async function changedFiles(run, paths) {
   return changed;
 }
 
+// A file another app moved or deleted while the plugin worked on it counts as missing, like one
+// gone before the plugin got to it.
+async function failed(run, filePath, error) {
+  if (error.code === "ENOENT" && !(await statOf(filePath))) skip(run, "that are missing");
+  else problem(run, filePath, error);
+}
+
 async function processFolderTracks(run, folder, paths) {
   const items = [];
   for (const filePath of paths) {
@@ -441,7 +448,7 @@ async function processFolderTracks(run, folder, paths) {
     } catch (error) {
       run.finished.add(filePath);
       if (error instanceof UnsupportedFile) skip(run, error.message);
-      else problem(run, filePath, error);
+      else await failed(run, filePath, error);
       // The file won't read any better tomorrow, so the sweep leaves it until it changes.
       await remember(run, filePath);
     }
@@ -457,7 +464,7 @@ async function processFolderTracks(run, folder, paths) {
       if (!run.retry.has(item.path)) await remember(run, item.path);
     } catch (error) {
       if (error instanceof OutOfTime) throw error;
-      problem(run, item.path, error);
+      await failed(run, item.path, error);
     }
     run.finished.add(item.path);
   }
