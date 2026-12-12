@@ -1,0 +1,16 @@
+{
+  "id": "tidarr-tracks",
+  "name": "Tidarr Tracks",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Queue one Tidal track at a time through Tidarr. Requires a dedicated shared download folder.",
+  "uses": ["Your Tidarr server", "Shared Tidarr download folder (read and cleanup)"],
+  "priority": 15,
+  "settings": [
+    { "key": "url", "label": "Tidarr URL", "type": "text", "required": true, "placeholder": "http://tidarr:8484" },
+    { "key": "apiKey", "label": "API key", "type": "password", "required": true },
+    { "key": "folder", "label": "Download folder in Aurral", "type": "text", "required": true, "help": "Mount Tidarr's /shared/nzb_downloads here with write access.", "placeholder": "/downloads" }
+  ],
+  "test": true,
+  "downloadSource": { "tracks": true, "albums": false }
+}

@@ -9,6 +9,7 @@ Official plugins for [Aurral](https://github.com/lklynet/aurral).
 | [Organizer](organizer) | Moves finished downloads into a folder of your own, named the way you name your music. |
 | [Road Trip](road-trip) | Turns Google Maps directions into a playlist as long as the drive. |
 | [Setlists](setlists) | Imports setlist.fm links as playlists: one show, or an artist's current tour. |
+| [Tidarr Tracks](tidarr-tracks) | Requests individual tracks through Tidarr. |
 
 ## Install
 
