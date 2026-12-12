@@ -40,6 +40,44 @@ for (const copy of copies) {
     await copyFile(path.join(vendor, name), path.join(copy, name));
 }
 
+const news = path.join(root, "news", "vendor");
+const bundle = await build({
+  stdin: {
+    contents:
+      'export { parseFeed } from "@rowanmanning/feed-parser"; export { default as ipaddr } from "ipaddr.js";',
+    resolveDir: root,
+    sourcefile: "feeds.js",
+  },
+  outfile: path.join(news, "feeds.js"),
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  legalComments: "eof",
+  minify: true,
+  metafile: true,
+});
+const packages = new Set();
+for (const file of Object.keys(bundle.metafile.inputs)) {
+  const dir = file.match(/^.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0];
+  if (dir) packages.add(dir);
+}
+const notices = [];
+for (const dir of [...packages].sort()) {
+  const { name, version } = JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"));
+  const license = (await readdir(dir)).find((file) => /^licen[cs]e(\..*)?$/i.test(file));
+  if (!license) throw new Error("License missing for " + name);
+  notices.push(
+    "## " +
+      name +
+      " " +
+      version +
+      "\n\n" +
+      (await readFile(path.join(dir, license), "utf8")).trim(),
+  );
+}
+await writeFile(path.join(news, "NOTICE.md"), notices.join("\n\n") + "\n");
+
 const entries = await readdir(root, { withFileTypes: true });
 const manifests = [];
 for (const entry of entries) {

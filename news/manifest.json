@@ -1,0 +1,28 @@
+{
+  "id": "news",
+  "name": "Artist news",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Find recent stories about a Library artist from music publications or your own RSS and Atom feeds.",
+  "repository": "https://github.com/lklynet/aurral-plugins",
+  "uses": [
+    "consequence.net",
+    "www.nme.com",
+    "feeds.npr.org",
+    "pitchfork.com",
+    "www.theguardian.com",
+    "metalinjection.net",
+    "Custom feed URLs"
+  ],
+  "settings": [
+    {
+      "key": "feeds",
+      "label": "Feed URLs",
+      "type": "text",
+      "placeholder": "https://example.org/music.xml",
+      "help": "Leave blank for the built-in music feeds. To use your own, enter up to ten public feed URLs separated by spaces."
+    }
+  ],
+  "test": true,
+  "actions": [{ "id": "stories", "label": "News", "target": "artist" }]
+}
