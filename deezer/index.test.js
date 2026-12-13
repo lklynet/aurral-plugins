@@ -31,6 +31,7 @@ test("imports short and localized links in order and never follows a page URL", 
   });
   const result = await read();
   assert.deepEqual(result, await read("https://link.deezer.com/s/abcd"));
+  assert.equal(result.canonicalUrl, "https://www.deezer.com/playlist/123");
   assert.equal(result.artworkUrl, info.picture_xl);
   assert.deepEqual(result.tracks[0], {
     artist: "Trio",

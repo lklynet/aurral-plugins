@@ -69,7 +69,7 @@ async function importPlaylist({ url }) {
   const image = URL.parse(playlist.picture_xl || playlist.picture_big || playlist.picture);
   const artworkUrl =
     image?.protocol === "https:" && image.hostname.endsWith(".dzcdn.net") ? image.href : null;
-  return { name: name.slice(0, 200), artworkUrl, tracks };
+  return { name: name.slice(0, 200), canonicalUrl: `https://www.deezer.com/playlist/${id}`, artworkUrl, tracks };
 }
 
 export default { importList: { fetch: importPlaylist } };
