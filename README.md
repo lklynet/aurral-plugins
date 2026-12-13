@@ -5,6 +5,7 @@ Official plugins for [Aurral](https://github.com/lklynet/aurral).
 | Plugin | What it does |
 | --- | --- |
 | [Artist news](news) | Finds recent stories about an artist in your Library. |
+| [Deezer playlists](deezer) | Imports and syncs public Deezer playlists. |
 | [Lidarr](lidarr) | Downloads albums through Lidarr and plays them from Lidarr's folders. |
 | [Metadata](metadata) | Embeds covers, saves lyrics, adds release details, cleans junk tags, and adds ReplayGain. |
 | [Organizer](organizer) | Moves finished downloads into a folder of your own, named the way you name your music. |

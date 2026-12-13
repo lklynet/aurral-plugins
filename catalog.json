@@ -36,6 +36,32 @@
       ]
     },
     {
+      "id": "deezer",
+      "name": "Deezer playlists",
+      "version": "0.1.0",
+      "api": 1,
+      "description": "Import public Deezer playlists and keep them in sync.",
+      "repository": "https://github.com/lklynet/aurral-plugins",
+      "uses": [
+        "api.deezer.com",
+        "link.deezer.com"
+      ],
+      "settings": [],
+      "test": false,
+      "actions": [],
+      "events": [],
+      "downloadSource": null,
+      "importList": {
+        "label": "Deezer",
+        "hosts": [
+          "deezer.com"
+        ],
+        "sync": true
+      },
+      "schedule": null,
+      "apiAccess": false
+    },
+    {
       "id": "lidarr",
       "name": "Lidarr",
       "version": "0.4.1",
