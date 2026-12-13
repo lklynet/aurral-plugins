@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test deezer/index.test.js lidarr/index.test.js news/index.test.js",
+    "test": "node --test",
     "build": "node scripts/build.js"
   },
   "devDependencies": {
