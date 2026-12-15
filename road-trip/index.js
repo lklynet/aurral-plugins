@@ -18,9 +18,11 @@ const TRACKS_PER_ARTIST = 10;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function getJson(url, init = {}) {
+  const headers = { Accept: "application/json", ...init.headers };
+  if (new URL(url).hostname !== "api.deezer.com") headers["User-Agent"] = USER_AGENT;
   const response = await fetch(url, {
     ...init,
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...init.headers },
+    headers,
     signal: AbortSignal.timeout(25_000),
   });
   if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
