@@ -18,8 +18,9 @@ test("fetchReviews formats CritiqueBrainz reviews and appends a write link", asy
       requested.push(url);
       return new Response(
         JSON.stringify({
-          count: 1,
+          count: 2,
           reviews: [
+            { id: RG_ID, rating: null, text: "Unrated", user: { display_name: "bob" } },
             {
               id: REVIEW_ID,
               rating: 5,
@@ -35,12 +36,13 @@ test("fetchReviews formats CritiqueBrainz reviews and appends a write link", asy
   );
   assert.match(requested[0], /entity_type=release_group/);
   assert.match(requested[0], /language=en/);
-  assert.equal(answer.message, '1 CritiqueBrainz review for "OK Computer"');
-  assert.equal(answer.links.length, 2);
-  assert.equal(answer.links[0].title, "Masterpiece An unforgettable album.");
-  assert.equal(answer.links[0].subtitle, "5/5 · alice");
-  assert.equal(answer.links[0].url, `https://critiquebrainz.org/review/${REVIEW_ID}`);
-  assert.equal(answer.links[1].url, `https://critiquebrainz.org/review/write?release_group=${RG_ID}`);
+  assert.equal(answer.message, '2 CritiqueBrainz reviews for "OK Computer"');
+  assert.equal(answer.links.length, 3);
+  assert.equal(answer.links[0].subtitle, "bob");
+  assert.equal(answer.links[1].title, "Masterpiece An unforgettable album.");
+  assert.equal(answer.links[1].subtitle, "5/5 · alice");
+  assert.equal(answer.links[1].url, `https://critiquebrainz.org/review/${REVIEW_ID}`);
+  assert.equal(answer.links[2].url, `https://critiquebrainz.org/review/write/release_group/${RG_ID}/`);
 });
 
 test("fetchReviews invites writing the first review when none exist", async () => {

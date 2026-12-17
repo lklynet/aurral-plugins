@@ -21,7 +21,7 @@ function summarize(text) {
 
 function formatReviewLink(review) {
   const author = review?.user?.display_name || "CritiqueBrainz reviewer";
-  const rating = Number.isFinite(Number(review?.rating)) ? `${review.rating}/5` : null;
+  const rating = Number.isFinite(review?.rating) ? `${review.rating}/5` : null;
   const snippet = summarize(review?.text);
   const title = snippet || (rating ? `Rated ${rating} by ${author}` : `Review by ${author}`);
   const subtitle = [rating, author].filter(Boolean).join(" · ");
@@ -57,7 +57,7 @@ export async function fetchReviews({ entityId, entityType, label, settings }, fe
   }
   const data = await response.json();
   const reviews = Array.isArray(data?.reviews) ? data.reviews.filter((r) => validMbid(r?.id)) : [];
-  const writeUrl = `${SITE_BASE}/review/write?${encodeURIComponent(entityType)}=${encodeURIComponent(mbid)}`;
+  const writeUrl = `${SITE_BASE}/review/write/${encodeURIComponent(entityType)}/${encodeURIComponent(mbid)}/`;
   const links = reviews.map(formatReviewLink);
   links.push({
     title: reviews.length ? `Write a review for "${label}" on CritiqueBrainz` : `Be the first to review "${label}" on CritiqueBrainz`,
@@ -95,7 +95,7 @@ export default {
   actions: {
     albumReviews({ settings, album }) {
       return fetchReviews({
-        entityId: album?.releaseGroupMbid || album?.mbid,
+        entityId: album?.releaseGroupMbid,
         entityType: "release_group",
         label: album?.title || "this album",
         settings,
