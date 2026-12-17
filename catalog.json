@@ -219,6 +219,45 @@
       "apiAccess": false
     },
     {
+      "id": "picard",
+      "name": "MusicBrainz Picard",
+      "version": "0.1.0",
+      "api": 1,
+      "description": "Sends albums and tracks straight to a running MusicBrainz Picard instance for manual tagging, or opens them on MusicBrainz with Picard's tagger button enabled.",
+      "repository": "https://github.com/lklynet/aurral-plugins",
+      "uses": [
+        "Your local MusicBrainz Picard browser integration server",
+        "musicbrainz.org"
+      ],
+      "settings": [
+        {
+          "key": "url",
+          "label": "Picard URL",
+          "type": "text",
+          "placeholder": "http://127.0.0.1:8000",
+          "help": "Leave blank to use http://127.0.0.1:8000. Enable Browser Integration in Picard under Options > Advanced > Network."
+        }
+      ],
+      "test": true,
+      "actions": [
+        {
+          "id": "openAlbum",
+          "label": "Open in Picard",
+          "target": "album"
+        },
+        {
+          "id": "openTracks",
+          "label": "Open in Picard",
+          "target": "track"
+        }
+      ],
+      "events": [],
+      "downloadSource": null,
+      "importList": null,
+      "schedule": null,
+      "apiAccess": false
+    },
+    {
       "id": "organizer",
       "name": "Organizer",
       "version": "0.1.0",
