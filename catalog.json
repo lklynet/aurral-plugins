@@ -358,7 +358,7 @@
     {
       "id": "road-trip",
       "name": "Road Trip",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "api": 1,
       "description": "Turns Google Maps directions into a playlist as long as the drive, with songs named after the towns you pass and artists from those towns, in the order you reach them.",
       "repository": "https://github.com/lklynet/aurral-plugins",
@@ -368,7 +368,7 @@
         "query.wikidata.org",
         "musicbrainz.org",
         "listenbrainz.org",
-        "deezer.com"
+        "data.aurral.org"
       ],
       "settings": [],
       "test": false,
