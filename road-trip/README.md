@@ -26,7 +26,7 @@ Directions must start from a named place. "Your location" isn't in the link, so 
 - Valhalla, a free routing service on OpenStreetMap data, plans the route and drive time. It stops at 1,500 km, so Road Trip traces longer legs with OSRM and times them in pieces.
 - Wikidata lists towns of at least 1,000 people near the route, and musicians born or formed in them.
 - MusicBrainz finds songs named after those towns. ListenBrainz listen counts drop the ones nobody plays.
-- Deezer gives each local artist's top tracks.
+- AurralBrainz gives each local artist's top tracks.
 - A scheduler fills the drive so each song plays near the town it came from.
 
 All of these are free and need no account or key. Road Trip sends them place names, coordinates, and artist names. It sends nothing from your Library.

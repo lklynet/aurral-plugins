@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const USER_AGENT = "AurralRoadTrip/1.0 ( https://github.com/lklynet/aurral-plugins )";
-const CACHE_VERSION = 3;
+const USER_AGENT = "Aurral/2.0 (RoadTrip; https://github.com/lklynet/aurral-plugins)";
+const AURRALBRAINZ_BASE = "https://data.aurral.org";
+const CACHE_VERSION = 4;
 const BUDGET_MS = 65_000;
 const MAX_SAMPLES = 80;
 const MIN_SAMPLE_KM = 10;
@@ -15,11 +16,8 @@ const SLOT_SECONDS = 15 * 60;
 const AVERAGE_SONG_SECONDS = 220;
 const TRACKS_PER_ARTIST = 10;
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function getJson(url, init = {}) {
-  const headers = { Accept: "application/json", ...init.headers };
-  if (new URL(url).hostname !== "api.deezer.com") headers["User-Agent"] = USER_AGENT;
+  const headers = { Accept: "application/json", "User-Agent": USER_AGENT, ...init.headers };
   const response = await fetch(url, {
     ...init,
     headers,
@@ -350,8 +348,9 @@ async function localArtists(towns, driveSeconds, deadline) {
   const artists = new Map();
   for (const row of rows) {
     const seconds = secondsAt.get(entity(row.place));
-    if ((artists.get(row.mbid.value)?.seconds ?? Infinity) > seconds)
-      artists.set(row.mbid.value, { id: entity(row.artist), seconds });
+    const mbid = row.mbid.value;
+    if ((artists.get(mbid)?.seconds ?? Infinity) > seconds)
+      artists.set(mbid, { id: entity(row.artist), mbid, seconds });
   }
   const counts = await mapLimit(chunks([...artists.keys()], 400), 3, deadline, (part) =>
     postJson("https://api.listenbrainz.org/1/popularity/artist", { artist_mbids: part }),
@@ -369,44 +368,22 @@ async function localArtists(towns, driveSeconds, deadline) {
   const picked = [];
   for (let round = 0; picked.length < wanted; round++)
     for (const artists of slots.values()) if (artists[round]) picked.push(artists[round]);
-  const labels = await wikidata(`SELECT ?artist ?name WHERE {
-    VALUES ?artist { ${picked.map((artist) => `wd:${artist.id}`).join(" ")} }
-    ?artist rdfs:label ?name. FILTER(lang(?name) = "en")
-  }`);
-  const names = new Map(labels.map((row) => [entity(row.artist), row.name.value]));
-  const named = picked.slice(0, wanted).flatMap((artist) => {
-    const name = names.get(artist.id);
-    return name ? [{ ...artist, name }] : [];
-  });
-  return mapLimit(named, 2, deadline, topTracks);
-}
-
-async function deezer(path, retry = true) {
-  const found = await getJson(`https://api.deezer.com${path}`);
-  await sleep(250);
-  if (found.error?.code === 4 && retry) {
-    await sleep(5000);
-    return deezer(path, false);
-  }
-  if (found.error) throw new Error(`Deezer: ${found.error.message}`);
-  return found;
+  return mapLimit(picked.slice(0, wanted), 4, deadline, topTracks);
 }
 
 async function topTracks(artist) {
-  const found = await deezer(
-    `/search/artist?q=${encodeURIComponent(`artist:"${artist.name}"`)}&limit=5`,
-  );
-  const match = found.data
-    ?.filter((a) => words(a.name) === words(artist.name))
-    .sort((a, b) => b.nb_fan - a.nb_fan)[0];
-  if (!match) return [];
-  const top = await deezer(`/artist/${match.id}/top?limit=${TRACKS_PER_ARTIST}`);
-  return (top.data ?? [])
-    .filter((track) => track.artist?.id === match.id && track.duration)
+  if (!artist.mbid) return [];
+  const data = await getJson(`${AURRALBRAINZ_BASE}/v1/artist/${encodeURIComponent(artist.mbid)}`);
+  const artistName = typeof data?.name === "string" ? data.name.trim() : "";
+  if (!artistName || !Array.isArray(data.topTracks)) return [];
+  return data.topTracks
+    .filter((track) => typeof track?.title === "string" && track.title.trim() && track.durationMs > 0)
+    .slice(0, TRACKS_PER_ARTIST)
     .map((track, rank) => ({
-      title: track.title,
-      artist: match.name,
-      durationMs: track.duration * 1000,
+      title: track.title.trim(),
+      artist: artistName,
+      durationMs: track.durationMs,
+      mbid: typeof track.recordingId === "string" ? track.recordingId : null,
       seconds: artist.seconds,
       listens: artist.listens / (rank + 1),
       named: false,
