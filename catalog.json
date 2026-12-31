@@ -418,6 +418,50 @@
       },
       "schedule": null,
       "apiAccess": false
+    },
+    {
+      "id": "tidarr",
+      "name": "Tidarr",
+      "version": "0.3.0",
+      "api": 1,
+      "description": "Downloads songs and albums from Tidal through your own Tidarr server.",
+      "repository": "https://github.com/lklynet/aurral-plugins",
+      "uses": [
+        "Your Tidarr server",
+        "Tidarr's download folder"
+      ],
+      "priority": 20,
+      "settings": [
+        {
+          "key": "url",
+          "label": "Tidarr URL",
+          "type": "text",
+          "required": true,
+          "placeholder": "http://tidarr:8484"
+        },
+        {
+          "key": "apiKey",
+          "label": "API key",
+          "type": "password",
+          "required": true,
+          "help": "In Tidarr, under Settings > Security."
+        },
+        {
+          "key": "folder",
+          "label": "Tidarr's download folder",
+          "type": "folder",
+          "required": true,
+          "placeholder": "/downloads",
+          "help": "Where Aurral sees Tidarr's /shared/nzb_downloads folder. Aurral needs to write to it."
+        }
+      ],
+      "test": true,
+      "downloadSource": {
+        "tracks": true,
+        "albums": true,
+        "files": true,
+        "upgrades": true
+      }
     }
   ]
 }
