@@ -16,6 +16,8 @@ const SLOT_SECONDS = 15 * 60;
 const AVERAGE_SONG_SECONDS = 220;
 const TRACKS_PER_ARTIST = 10;
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function getJson(url, init = {}) {
   const headers = { Accept: "application/json", "User-Agent": USER_AGENT, ...init.headers };
   const response = await fetch(url, {
