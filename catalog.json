@@ -76,7 +76,7 @@
     {
       "id": "deemix",
       "name": "deemix",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "api": 1,
       "description": "Downloads songs and albums from Deezer through your own deemix server.",
       "repository": "https://github.com/lklynet/aurral-plugins",
@@ -99,7 +99,7 @@
           "type": "folder",
           "required": true,
           "placeholder": "/deemix",
-          "help": "Where Aurral sees the folder deemix downloads to. Finished files are moved out of it."
+          "help": "Where Aurral sees the folder deemix downloads to. What Aurral downloads is moved out of it."
         },
         {
           "key": "bitrate",

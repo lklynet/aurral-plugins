@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -116,6 +116,15 @@ test("a file in the Library folder is copied, not moved", async (t) => {
   await f.finish(pending, { "a.flac": "audio" });
   assert.equal((await f.status(pending, { libraryFolder: f.folder })).done, true);
   assert.deepEqual([await filesIn(f.folder), await filesIn(f.directory)], [["a.flac"], ["a.flac"]]);
+});
+
+test("a file that was there before the request is copied, not moved", async (t) => {
+  const f = await deemix(t);
+  const { pending } = await f.download("2");
+  await f.finish(pending, { "mine.flac": "audio" });
+  await utimes(path.join(f.folder, "mine.flac"), 1_600_000_000, 1_600_000_000);
+  assert.deepEqual(await f.status(pending), { done: true, path: "mine.flac" });
+  assert.deepEqual([await filesIn(f.folder), await filesIn(f.directory)], [["mine.flac"], ["mine.flac"]]);
 });
 
 test("a song Deezer's search misses is found on its album", async (t) => {
