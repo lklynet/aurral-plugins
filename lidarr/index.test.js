@@ -9,7 +9,7 @@ function harness(t, { monitor = "all", future = "all", existingArtist = false,
   existingAlbum = false, complete = false, delayed = false, scanOnArtistRead = false, roots,
   queue = [{ trackedDownloadState: "downloading" }], commands = [], history = [], files = [{ id: 1 }] } = {}) {
   const calls = [];
-  const artist = { id: existingArtist ? 7 : 0, artistName: "Fixture Artist" };
+  const artist = { id: existingArtist ? 7 : 0, artistName: "Fixture Artist", path: "/music/Fixture Artist" };
   const album = { id: 11, artistId: 7, foreignAlbumId: mbid, title: "Fixture Album",
     artist, monitored: existingAlbum ? false : true,
     statistics: { trackCount: 1, trackFileCount: complete ? 1 : 0 } };
@@ -19,6 +19,7 @@ function harness(t, { monitor = "all", future = "all", existingArtist = false,
   let added;
   let otherMonitored = false;
   function finishScan() {
+    commands.length = 0;
     if (!added?.artist.addOptions) return;
     const options = added.artist.addOptions;
     if (options.albumsToMonitor?.length) {
@@ -42,15 +43,22 @@ function harness(t, { monitor = "all", future = "all", existingArtist = false,
     else if (path === "/tag") response = [{ id: 5, label: "aurral-plugin" }];
     else if (path === "/album" && options.method === "POST") {
       added = structuredClone(body);
-      if (!existingArtist) { artist.id = 7; artist.addOptions = body.artist.addOptions; }
+      if (!existingArtist) {
+        artist.id = 7;
+        artist.addOptions = body.artist.addOptions;
+        commands.push({ name: "RefreshArtist", status: "started", body: { artistIds: [7] } });
+      }
       response = album;
     } else if (path === "/album/monitor" && options.method === "PUT") {
       assert.deepEqual(body, { albumIds: [11], monitored: true });
       album.monitored = true;
       response = [];
     } else if (path === "/command" && options.method === "POST") {
-      assert.deepEqual(body, { name: "AlbumSearch", albumIds: [11] });
-      if (!delayed) finishScan();
+      if (body.name === "RescanFolders") commands.push({ status: "queued", body });
+      else {
+        assert.deepEqual(body, { name: "AlbumSearch", albumIds: [11] });
+        if (!delayed) finishScan();
+      }
       response = { queued: "2026-01-01T00:00:00Z" };
     } else if (path === "/album/11") response = album;
     else if (path === "/artist/7") {
@@ -94,7 +102,7 @@ for (const monitor of ["none", "future"]) {
     await plugin.downloadSource.status({ settings, id: pending.pending });
     assert.equal(h.album.monitored, true);
     assert.equal(h.otherMonitored, monitor === "future");
-    assert.equal(h.calls.filter((c) => c.path === "/command").length, 1);
+    assert.equal(h.calls.filter((c) => c.method === "POST" && c.path === "/command").length, 1);
   });
 }
 
@@ -122,6 +130,31 @@ test("new artists leave the search to Lidarr until it has added them", async (t)
   assert.equal(h.calls.some((c) => c.path.startsWith("/queue")), true);
   assert.equal(h.calls.some((c) => c.method === "POST" && c.path === "/command"), false);
 });
+
+for (const inheritMonitoringDefaults of [false, true]) {
+  test(`starts the scan Lidarr skipped after adding an artist (root defaults: ${inheritMonitoringDefaults})`, async (t) => {
+    const h = harness(t, { delayed: true });
+    const { pending: id } = await request({ inheritMonitoringDefaults });
+    const status = () => plugin.downloadSource.status({ settings, id });
+    const scans = () => h.calls.filter((c) => c.body?.name === "RescanFolders");
+
+    assert.deepEqual(await status(), { done: false });
+    assert.equal(scans().length, 0, "Lidarr is still refreshing the artist");
+
+    h.commands[0].status = "completed";
+    assert.deepEqual(await status(), { done: false });
+    assert.deepEqual(await status(), { done: false });
+    assert.deepEqual(scans().map((c) => c.body), [{
+      name: "RescanFolders", folders: ["/music/Fixture Artist"], filter: "matched",
+      addNewArtists: false, artistIds: [7],
+    }]);
+
+    h.finishScan();
+    assert.deepEqual(await status(), { done: false });
+    assert.equal(scans().length, 1);
+    assert.equal(h.calls.some((c) => c.path.startsWith("/queue")), true);
+  });
+}
 
 for (const body of [{ artistId: 7 }, { artistIds: [7] }, { albumIds: [11] }]) {
   test(`nothing found waits while Lidarr still runs ${JSON.stringify(body)}`, async (t) => {
@@ -185,7 +218,7 @@ test("new complete album still gets monitoring restored after initial none scan"
   h.finishScan();
   assert.deepEqual(await plugin.downloadSource.status({ settings, id: pending.pending }), { done: true, filed: 1 });
   assert.equal(h.album.monitored, true);
-  assert.equal(h.calls.some((c) => c.path === "/command"), false);
+  assert.equal(h.calls.some((c) => c.method === "POST" && c.path === "/command"), false);
 });
 
 test("selected root uses normalized path and its own defaults", async (t) => {
