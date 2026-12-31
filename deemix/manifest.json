@@ -1,0 +1,50 @@
+{
+  "id": "deemix",
+  "name": "deemix",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Downloads songs and albums from Deezer through your own deemix server.",
+  "repository": "https://github.com/lklynet/aurral-plugins",
+  "uses": ["Your deemix server", "deemix's download folder"],
+  "priority": 15,
+  "settings": [
+    {
+      "key": "url",
+      "label": "deemix URL",
+      "type": "text",
+      "required": true,
+      "placeholder": "http://deemix:6595"
+    },
+    {
+      "key": "folder",
+      "label": "deemix's download folder",
+      "type": "folder",
+      "required": true,
+      "placeholder": "/deemix",
+      "help": "Where Aurral sees the folder deemix downloads to. Finished files are moved out of it."
+    },
+    {
+      "key": "bitrate",
+      "label": "Quality",
+      "type": "select",
+      "default": "9",
+      "options": [
+        { "value": "9", "label": "FLAC" },
+        { "value": "3", "label": "MP3 320" },
+        { "value": "1", "label": "MP3 128" }
+      ],
+      "help": "Your Deezer plan has to include it."
+    }
+  ],
+  "test": true,
+  "downloadSource": {
+    "tracks": true,
+    "albums": true,
+    "files": true,
+    "upgrades": true,
+    "input": {
+      "label": "Search or Deezer link",
+      "placeholder": "Artist and song, or a Deezer track link"
+    }
+  }
+}
