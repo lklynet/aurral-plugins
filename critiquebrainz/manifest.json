@@ -1,0 +1,38 @@
+{
+  "id": "critiquebrainz",
+  "name": "CritiqueBrainz",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Reads community reviews from CritiqueBrainz for albums and artists, with a direct link to write your own.",
+  "repository": "https://github.com/lklynet/aurral-plugins",
+  "uses": [
+    "critiquebrainz.org"
+  ],
+  "settings": [
+    {
+      "key": "language",
+      "label": "Language filter",
+      "type": "text",
+      "placeholder": "en",
+      "help": "Optional two-letter ISO language code (like en, fr, ja). Leave blank to show reviews in any language."
+    }
+  ],
+  "test": true,
+  "actions": [
+    {
+      "id": "albumReviews",
+      "label": "Reviews",
+      "target": "album"
+    },
+    {
+      "id": "artistReviews",
+      "label": "Reviews",
+      "target": "artist"
+    }
+  ],
+  "events": [],
+  "downloadSource": null,
+  "importList": null,
+  "schedule": null,
+  "apiAccess": false
+}

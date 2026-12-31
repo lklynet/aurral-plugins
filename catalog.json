@@ -36,6 +36,44 @@
       ]
     },
     {
+      "id": "critiquebrainz",
+      "name": "CritiqueBrainz",
+      "version": "0.1.0",
+      "api": 1,
+      "description": "Reads community reviews from CritiqueBrainz for albums and artists, with a direct link to write your own.",
+      "repository": "https://github.com/lklynet/aurral-plugins",
+      "uses": [
+        "critiquebrainz.org"
+      ],
+      "settings": [
+        {
+          "key": "language",
+          "label": "Language filter",
+          "type": "text",
+          "placeholder": "en",
+          "help": "Optional two-letter ISO language code (like en, fr, ja). Leave blank to show reviews in any language."
+        }
+      ],
+      "test": true,
+      "actions": [
+        {
+          "id": "albumReviews",
+          "label": "Reviews",
+          "target": "album"
+        },
+        {
+          "id": "artistReviews",
+          "label": "Reviews",
+          "target": "artist"
+        }
+      ],
+      "events": [],
+      "downloadSource": null,
+      "importList": null,
+      "schedule": null,
+      "apiAccess": false
+    },
+    {
       "id": "deezer",
       "name": "Deezer playlists",
       "version": "0.1.0",
@@ -64,7 +102,7 @@
     {
       "id": "lidarr",
       "name": "Lidarr",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "api": 1,
       "description": "Downloads albums through Lidarr. Lidarr grabs and files each album in its own folder, and Aurral plays it from there.",
       "repository": "https://github.com/lklynet/aurral-plugins",
@@ -219,6 +257,45 @@
       "apiAccess": false
     },
     {
+      "id": "picard",
+      "name": "MusicBrainz Picard",
+      "version": "0.1.0",
+      "api": 1,
+      "description": "Sends albums and tracks straight to a running MusicBrainz Picard instance for manual tagging, or opens them on MusicBrainz with Picard's tagger button enabled.",
+      "repository": "https://github.com/lklynet/aurral-plugins",
+      "uses": [
+        "Your local MusicBrainz Picard browser integration server",
+        "musicbrainz.org"
+      ],
+      "settings": [
+        {
+          "key": "url",
+          "label": "Picard URL",
+          "type": "text",
+          "placeholder": "http://127.0.0.1:8000",
+          "help": "Leave blank to use http://127.0.0.1:8000. Enable Browser Integration in Picard under Options > Advanced > Network."
+        }
+      ],
+      "test": true,
+      "actions": [
+        {
+          "id": "openAlbum",
+          "label": "Open in Picard",
+          "target": "album"
+        },
+        {
+          "id": "openTracks",
+          "label": "Open in Picard",
+          "target": "track"
+        }
+      ],
+      "events": [],
+      "downloadSource": null,
+      "importList": null,
+      "schedule": null,
+      "apiAccess": false
+    },
+    {
       "id": "organizer",
       "name": "Organizer",
       "version": "0.1.0",
@@ -281,7 +358,7 @@
     {
       "id": "road-trip",
       "name": "Road Trip",
-      "version": "0.2.2",
+      "version": "0.2.4",
       "api": 1,
       "description": "Turns Google Maps directions into a playlist as long as the drive, with songs named after the towns you pass and artists from those towns, in the order you reach them.",
       "repository": "https://github.com/lklynet/aurral-plugins",
@@ -291,7 +368,7 @@
         "query.wikidata.org",
         "musicbrainz.org",
         "listenbrainz.org",
-        "deezer.com"
+        "data.aurral.org"
       ],
       "settings": [],
       "test": false,

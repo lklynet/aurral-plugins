@@ -142,9 +142,21 @@ export default {
       const [albumId, since, monitoring] = id.split("@");
       let album = await call(`/album/${albumId}`);
       if (monitoring === "root" || monitoring === "new") {
-        // Initial scanning applies addOptions after the album-creation response.
+        // Lidarr applies addOptions when it first scans the artist's folder. Adding
+        // an artist through /album queues an ordinary refresh, and Lidarr's "Rescan
+        // Artist Folder after Refresh" setting can skip the scan after one of those.
         const artist = await call(`/artist/${album.artistId}`);
-        if (artist.addOptions) return { done: false };
+        if (artist.addOptions) {
+          if (!(await busy(call, album.id, artist.id)))
+            await call("/command", {
+              name: "RescanFolders",
+              folders: [artist.path],
+              filter: "matched",
+              addNewArtists: false,
+              artistIds: [artist.id],
+            });
+          return { done: false };
+        }
       }
       if (monitoring === "root") {
         // The scan may have changed monitoring after our first album read.
