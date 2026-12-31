@@ -10,7 +10,7 @@ Aurral asks for a song or an album, the plugin finds it on Deezer and deemix dow
 
 Needs Aurral 3.5 and a deemix server that's signed in to Deezer. Aurral never sees your Deezer login.
 
-1. Share deemix's download folder with Aurral, with write access. For example, mount the same host folder at `/downloads` in deemix and at `/deemix` in Aurral. Keep it apart from your library, because finished files are moved out of it.
+1. Share deemix's download folder with Aurral, with write access. For example, mount the same host folder at `/downloads` in deemix and at `/deemix` in Aurral. Keep it apart from your library. What Aurral downloads is moved out of it, and files that were already there stay.
 2. In **Settings > Plugins**, select **use the official plugins** under **Install from a link**, and choose **deemix**.
 3. Open **deemix** and enter its URL, the folder as Aurral sees it (`/deemix` in the example), and a quality your Deezer plan includes.
 4. Select **Test**, then turn the plugin on.

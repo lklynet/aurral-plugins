@@ -274,6 +274,10 @@ function parseId(id) {
   return { kind, deezerId, bitrate: Number(bitrate) };
 }
 
+// When each download was asked for. A file older than that was there already, and isn't
+// Aurral's to move.
+const askedAt = new Map();
+
 const isFinished = ({ status }) => FINISHED.includes(status);
 
 async function queueOf(call) {
@@ -295,7 +299,10 @@ async function enqueue(call, id, user, queue) {
     method: "POST",
     body: { url: `https://www.deezer.com/${kind}/${deezerId}`, bitrate },
   });
-  if (result === true) return;
+  if (result === true) {
+    askedAt.set(id, Date.now());
+    return;
+  }
   if (errid === "NotLoggedIn") throw new Error(SIGN_IN);
   throw new Error(planProblem(user, bitrate) || `deemix refused the download: ${errid || "unknown error"}`);
 }
@@ -386,7 +393,7 @@ function localPath(folder, location, file) {
 
 async function handOver(files, directory, libraryFolder) {
   const names = [];
-  for (const [index, file] of files.entries()) {
+  for (const [index, { file, since }] of files.entries()) {
     const info = await stat(file).catch(() => null);
     const base = path.basename(file);
     const name = names.includes(base) ? path.join(String(index), base) : base;
@@ -400,12 +407,13 @@ async function handOver(files, directory, libraryFolder) {
       );
     }
     await mkdir(path.dirname(target), { recursive: true });
-    const inLibrary = libraryFolder && isInside(path.relative(libraryFolder, file));
+    const keep =
+      !(info.mtimeMs >= since) || (libraryFolder && isInside(path.relative(libraryFolder, file)));
     const working = `${target}.${randomUUID()}.part`;
-    const moved = !inLibrary && (await rename(file, working).then(() => true, () => false));
+    const moved = !keep && (await rename(file, working).then(() => true, () => false));
     if (!moved) await copyFile(file, working);
     await rename(working, target);
-    if (!moved && !inLibrary) await rm(file, { force: true });
+    if (!moved && !keep) await rm(file, { force: true });
   }
   return names;
 }
@@ -421,20 +429,28 @@ async function status({ settings, id, directory, libraryFolder }) {
     if (items.some(({ item }) => !isFinished(item))) return { done: false };
     const { settings: remote } = await call("getSettings");
     const folder = await downloadFolder(settings);
-    const files = [
-      ...new Set(items.flatMap(({ item }) => (item.files ?? []).map((file) => text(file?.path)))),
-    ].filter(Boolean);
-    if (!files.length) throw new Error(failure(items));
+    const files = new Map(
+      items.flatMap(({ uuid, item }) =>
+        (item.files ?? []).map((file) => [text(file?.path), askedAt.get(uuid)]),
+      ),
+    );
+    files.delete("");
+    if (!files.size) throw new Error(failure(items));
     const names = await handOver(
-      files.map((file) => localPath(folder, text(remote?.downloadLocation), file)),
+      [...files].map(([file, since]) => ({
+        file: localPath(folder, text(remote?.downloadLocation), file),
+        since,
+      })),
       directory,
       libraryFolder,
     );
     // A finished item left behind would answer the next request for the same song.
-    for (const { uuid } of items)
+    for (const { uuid } of items) {
+      askedAt.delete(uuid);
       await remove(call, uuid).catch((error) =>
         console.warn(`Couldn't clear ${uuid} from deemix: ${error.message}`),
       );
+    }
     return kind === "track" ? { done: true, path: names[0] } : { done: true };
   } catch (error) {
     if (error instanceof Unavailable) return { done: false };
