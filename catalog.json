@@ -342,7 +342,7 @@
           "label": "Picard web page",
           "type": "text",
           "placeholder": "https://picard.example.com",
-          "help": "Optional. For Picard running on a server, the address you open in your browser. Aurral links to it after sending music to Picard."
+          "help": "Optional. For Picard running on a server, the domain name you open in your browser, not an IP address. Aurral links to it after sending music to Picard."
         }
       ],
       "test": true,

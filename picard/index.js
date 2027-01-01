@@ -1,5 +1,7 @@
 const DEFAULT_URL = "http://127.0.0.1:8000";
 const USER_AGENT = "AurralPicardPlugin/0.2.0 ( https://github.com/lklynet/aurral-plugins )";
+// Aurral refuses plugin links to private addresses and these local names.
+const UNLINKABLE_HOST = /^(\[.*\]|[\d.]+|(.*\.)?(localhost|local|home\.arpa))\.?$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseAddress(value, label, example) {
@@ -19,7 +21,16 @@ function parseAddress(value, label, example) {
 function webPageLinks(settings) {
   const value = String(settings?.webPage || "").trim();
   if (!value) return {};
-  const { href } = parseAddress(value, "Picard web page", "https://picard.example.com");
+  const { href, hostname, username, password } = parseAddress(
+    value,
+    "Picard web page",
+    "https://picard.example.com",
+  );
+  if (UNLINKABLE_HOST.test(hostname) || username || password) {
+    throw new Error(
+      "Picard web page needs a domain name like https://picard.example.com. Aurral can't link to IP addresses, localhost, .local names, or addresses with a password.",
+    );
+  }
   return { links: [{ title: "Open Picard", url: href }] };
 }
 

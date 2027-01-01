@@ -86,6 +86,19 @@ test("a Picard web page is linked after a send, and its address isn't the one Au
     () => testPicard({ settings: { webPage: "picard.example.com" } }, send),
     /valid Picard web page/,
   );
+  for (const webPage of [
+    "http://192.168.1.5:5800",
+    "http://[fd00::1]:5800",
+    "http://localhost:5800",
+    "http://picard.local",
+    "https://me:secret@picard.example.com",
+  ]) {
+    await assert.rejects(
+      () => openAlbumInPicard({ settings: { url: "http://picard:8000", webPage }, album }, send),
+      /domain name/,
+    );
+  }
+  assert.equal(calls.length, 2);
 });
 
 test("testPicard checks reachability", async () => {
