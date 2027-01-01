@@ -69,6 +69,25 @@ test("openTracksInPicard sends recordings via /opennat", async () => {
   assert.equal(answer.message, 'Sent "Let Down" to MusicBrainz Picard.');
 });
 
+test("a Picard web page is linked after a send, and its address isn't the one Aurral calls", async () => {
+  const settings = { url: "http://picard:8000", webPage: "https://picard.example.com/vnc/" };
+  const links = [{ title: "Open Picard", url: "https://picard.example.com/vnc/" }];
+  const calls = [];
+  const send = async (url) => {
+    calls.push(new URL(url).origin);
+    return new Response("ok", { status: 200 });
+  };
+  const album = { id: 1, title: "OK Computer", mbid: RELEASE_ID };
+  assert.deepEqual((await openAlbumInPicard({ settings, album }, send)).links, links);
+  const tracks = [{ id: 1, title: "Let Down", mbid: REC_ID }];
+  assert.deepEqual((await openTracksInPicard({ settings, tracks }, send)).links, links);
+  assert.deepEqual(calls, ["http://picard:8000", "http://picard:8000"]);
+  await assert.rejects(
+    () => testPicard({ settings: { webPage: "picard.example.com" } }, send),
+    /valid Picard web page/,
+  );
+});
+
 test("testPicard checks reachability", async () => {
   const ok = await testPicard({ settings: {} }, async () => new Response("Nothing to see here.", { status: 200 }));
   assert.match(ok.message, /Connected/);
