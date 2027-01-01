@@ -321,7 +321,7 @@
     {
       "id": "picard",
       "name": "MusicBrainz Picard",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "api": 1,
       "description": "Sends albums and tracks straight to a running MusicBrainz Picard instance for manual tagging, or opens them on MusicBrainz with Picard's tagger button enabled.",
       "repository": "https://github.com/lklynet/aurral-plugins",
@@ -336,6 +336,13 @@
           "type": "text",
           "placeholder": "http://127.0.0.1:8000",
           "help": "Leave blank to use http://127.0.0.1:8000. Enable Browser Integration in Picard under Options > Advanced > Network."
+        },
+        {
+          "key": "webPage",
+          "label": "Picard web page",
+          "type": "text",
+          "placeholder": "https://picard.example.com",
+          "help": "Optional. For Picard running on a server, the domain name you open in your browser, not an IP address. Aurral links to it after sending music to Picard."
         }
       ],
       "test": true,

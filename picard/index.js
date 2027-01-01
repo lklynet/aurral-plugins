@@ -1,18 +1,42 @@
 const DEFAULT_URL = "http://127.0.0.1:8000";
-const USER_AGENT = "AurralPicardPlugin/0.1.0 ( https://github.com/lklynet/aurral-plugins )";
+const USER_AGENT = "AurralPicardPlugin/0.2.0 ( https://github.com/lklynet/aurral-plugins )";
+// Aurral refuses plugin links to private addresses and these local names.
+const UNLINKABLE_HOST = /^(\[.*\]|[\d.]+|(.*\.)?(localhost|local|home\.arpa))\.?$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function parsePicardUrl(raw) {
-  const value = String(raw || "").trim() || DEFAULT_URL;
+function parseAddress(value, label, example) {
   let parsed;
   try {
     parsed = new URL(value);
   } catch {
-    throw new Error("Enter a valid Picard URL like http://127.0.0.1:8000.");
+    throw new Error(`Enter a valid ${label} like ${example}.`);
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("Picard URL must start with http:// or https://.");
+    throw new Error(`${label} must start with http:// or https://.`);
   }
+  return parsed;
+}
+
+// The page people open in their browser, which can differ from the address Aurral reaches.
+function webPageLinks(settings) {
+  const value = String(settings?.webPage || "").trim();
+  if (!value) return {};
+  const { href, hostname, username, password } = parseAddress(
+    value,
+    "Picard web page",
+    "https://picard.example.com",
+  );
+  if (UNLINKABLE_HOST.test(hostname) || username || password) {
+    throw new Error(
+      "Picard web page needs a domain name like https://picard.example.com. Aurral can't link to IP addresses, localhost, .local names, or addresses with a password.",
+    );
+  }
+  return { links: [{ title: "Open Picard", url: href }] };
+}
+
+export function parsePicardUrl(raw) {
+  const value = String(raw || "").trim() || DEFAULT_URL;
+  const parsed = parseAddress(value, "Picard URL", DEFAULT_URL);
   const port = parsed.port ? Number(parsed.port) : parsed.protocol === "https:" ? 443 : 80;
   return {
     origin: parsed.origin,
@@ -47,6 +71,7 @@ async function sendToPicard(origin, endpoint, mbid, fetchImpl = fetch) {
 
 export async function openAlbumInPicard({ settings, album }, fetchImpl = fetch) {
   const { origin, port } = parsePicardUrl(settings?.url);
+  const webPage = webPageLinks(settings);
   const releaseMbid = validMbid(album?.mbid);
   const releaseGroupMbid = validMbid(album?.releaseGroupMbid);
   const resolvedRelease =
@@ -75,7 +100,7 @@ export async function openAlbumInPicard({ settings, album }, fetchImpl = fetch) 
   if (resolvedRelease) {
     const sent = await sendToPicard(origin, "openalbum", resolvedRelease, fetchImpl).catch(() => false);
     if (sent) {
-      return { message: `Sent "${album.title}" to MusicBrainz Picard.` };
+      return { message: `Sent "${album.title}" to MusicBrainz Picard.`, ...webPage };
     }
   }
 
@@ -87,6 +112,7 @@ export async function openAlbumInPicard({ settings, album }, fetchImpl = fetch) 
 
 export async function openTracksInPicard({ settings, tracks }, fetchImpl = fetch) {
   const { origin, port } = parsePicardUrl(settings?.url);
+  const webPage = webPageLinks(settings);
   const matched = (tracks || [])
     .map((track) => ({ track, mbid: validMbid(track?.mbid) }))
     .filter((entry) => entry.mbid);
@@ -108,6 +134,7 @@ export async function openTracksInPicard({ settings, tracks }, fetchImpl = fetch
         sentCount === 1
           ? `Sent "${matched[0].track.title}" to MusicBrainz Picard.`
           : `Sent ${sentCount} tracks to MusicBrainz Picard.`,
+      ...webPage,
     };
   }
 
@@ -123,6 +150,7 @@ export async function openTracksInPicard({ settings, tracks }, fetchImpl = fetch
 
 export async function testPicard({ settings }, fetchImpl = fetch) {
   const { origin } = parsePicardUrl(settings?.url);
+  webPageLinks(settings);
   try {
     const response = await fetchImpl(`${origin}/`, { signal: AbortSignal.timeout(4000) });
     if (response.status >= 500) {
